@@ -204,10 +204,46 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const clientIdRef = useRef<string>('')
   const sessionIdRef = useRef<string | null>(null)
   const currentRoundRef = useRef(1)
+  const lastSyncedRoundRef = useRef(1)
 
   // Keep refs in sync for use in intervals/timeouts
   useEffect(() => { sessionIdRef.current = sessionId }, [sessionId])
   useEffect(() => { currentRoundRef.current = currentRound }, [currentRound])
+
+  // Helper: fetch bets from Supabase and rebuild rooms state
+  const fetchAndApplyBets = useCallback(async (sid: string) => {
+    try {
+      const betsResponse = await fetch(`/api/game/bet?sessionId=${sid}`)
+      const betsData = await betsResponse.json()
+      if (betsData.bets) {
+        const updatedRooms = buildInitialRooms()
+        betsData.bets.forEach((bet: any) => {
+          const room = updatedRooms.find((r: Room) => r.id === bet.room_id)
+          if (room) {
+            if (bet.bet_type === 'free') {
+              room.freeBets.push({
+                walletAddress: bet.wallet_address,
+                roomId: bet.room_id,
+                timestamp: new Date(bet.created_at).getTime()
+              })
+            } else {
+              room.gamblingBets.push({
+                walletAddress: bet.wallet_address,
+                roomId: bet.room_id,
+                amount: bet.amount,
+                timestamp: new Date(bet.created_at).getTime()
+              })
+            }
+          }
+        })
+        setRooms(updatedRooms)
+      } else {
+        setRooms(buildInitialRooms())
+      }
+    } catch (err) {
+      console.warn('[Multiplayer] Error re-fetching bets:', err)
+    }
+  }, [])
 
   const getRoomCenter = useCallback((roomId: number) => {
     const room = BETTABLE_ROOMS.find(r => r.id === roomId)
@@ -398,13 +434,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }
 
     // When master resets to a new betting round, followers must also reset local bets/rooms
-    if (newPhase === 'betting' && session.round_time_remaining >= 55) {
-      setRooms(buildInitialRooms())
+    // Use round number comparison instead of time-based heuristic to avoid false resets
+    if (newPhase === 'betting' && session.round_number > lastSyncedRoundRef.current) {
+      lastSyncedRoundRef.current = session.round_number
       setRoundResult(null)
       setSelectedRoom(null)
       setPlayerPositions([])
+      // Re-fetch bets from DB so new-round reset doesn't wipe existing bets
+      const sid = sessionIdRef.current
+      if (sid) fetchAndApplyBets(sid)
     }
-  }, [])
+  }, [fetchAndApplyBets])
 
   // ============================================================
   // INIT SESSION + SUBSCRIBE TO REALTIME
@@ -422,6 +462,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           const sid = data.session.id
           setSessionId(sid)
           setCurrentRound(data.session.round_number)
+          lastSyncedRoundRef.current = data.session.round_number
           setGamePhase(data.session.game_phase)
           setRoundTimeRemaining(data.session.round_time_remaining)
           setKillerPosition({ x: Number(data.session.killer_position_x), y: Number(data.session.killer_position_y) })
@@ -449,36 +490,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             setBettingEndsAt(computed)
           }
 
-          // Load existing bets
-          try {
-            const betsResponse = await fetch(`/api/game/bet?sessionId=${sid}`)
-            const betsData = await betsResponse.json()
-            if (betsData.bets) {
-              const updatedRooms = buildInitialRooms()
-              betsData.bets.forEach((bet: any) => {
-                const room = updatedRooms.find((r: Room) => r.id === bet.room_id)
-                if (room) {
-                  if (bet.bet_type === 'free') {
-                    room.freeBets.push({
-                      walletAddress: bet.wallet_address,
-                      roomId: bet.room_id,
-                      timestamp: new Date(bet.created_at).getTime()
-                    })
-                  } else {
-                    room.gamblingBets.push({
-                      walletAddress: bet.wallet_address,
-                      roomId: bet.room_id,
-                      amount: bet.amount,
-                      timestamp: new Date(bet.created_at).getTime()
-                    })
-                  }
-                }
-              })
-              setRooms(updatedRooms)
-            }
-          } catch (betErr) {
-            console.warn('[Multiplayer] Error loading bets:', betErr)
-          }
+          // Load existing bets from Supabase
+          await fetchAndApplyBets(sid)
 
           // Load player positions
           try {
@@ -523,7 +536,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => {
       if (heartbeatRef.current) clearInterval(heartbeatRef.current)
     }
-  }, [tryClaimMaster, startHeartbeat])
+  }, [tryClaimMaster, startHeartbeat, fetchAndApplyBets])
 
   // ============================================================
   // REALTIME SUBSCRIPTIONS
