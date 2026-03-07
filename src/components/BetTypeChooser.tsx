@@ -27,7 +27,7 @@ export function BetTypeChooser({ isOpen, roomId, onClose, onChooseFreeBet, onCho
   // Check if user already placed free bet (using session id from localStorage)
   let alreadyFreeBet = false
   if (typeof window !== 'undefined') {
-    const sessionId = localStorage.getItem('deadlock_session_id') || ''
+    const sessionId = localStorage.getItem('hide_session_id') || ''
     alreadyFreeBet = sessionId ? hasPlacedFreeBet(sessionId) : false
   }
 

@@ -21,9 +21,8 @@ export function Room({ room, isSelected, onClick }: RoomProps) {
   // Already dead from a previous step
   const isAlreadyDead = isRoomKilled(room.id) && !isActiveKill
   const isBeingKilled = isActiveKill
-  // Only show surviving room after all kills complete or during result
-  const allKillsDone = killStep >= killSequence.length
-  const isSurviving = survivingRoom === room.id && (gamePhase === 'result' || (gamePhase === 'killing' && allKillsDone))
+  // Only show surviving room during result phase (not during killing — keeps it a surprise)
+  const isSurviving = survivingRoom === room.id && gamePhase === 'result'
   const canClick = gamePhase === 'betting'
   
   const playersInRoom = playerPositions.filter((p: any) => p.roomId === room.id)

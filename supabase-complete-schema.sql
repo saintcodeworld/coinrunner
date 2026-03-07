@@ -1,5 +1,5 @@
 -- ============================================================
--- DEADLOCK SLASHER GAME - COMPLETE SUPABASE SCHEMA
+-- HIDE SLASHER GAME - COMPLETE SUPABASE SCHEMA
 -- ============================================================
 -- Run this entire file in your Supabase SQL Editor
 -- This will create all tables, indexes, policies, and functions
@@ -247,8 +247,43 @@ CREATE POLICY "Allow all to insert chat messages"
 ALTER PUBLICATION supabase_realtime ADD TABLE chat_messages;
 
 -- ============================================================
+-- TABLE: user_profiles
+-- ============================================================
+CREATE TABLE IF NOT EXISTS user_profiles (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  client_id TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL CHECK (char_length(username) BETWEEN 2 AND 20),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Index for fast lookup by client_id
+CREATE INDEX IF NOT EXISTS idx_user_profiles_client_id ON user_profiles(client_id);
+
+-- Enable RLS
+ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies to avoid conflicts on re-run
+DROP POLICY IF EXISTS "Allow all to read user profiles" ON user_profiles;
+DROP POLICY IF EXISTS "Allow all to insert user profiles" ON user_profiles;
+DROP POLICY IF EXISTS "Allow all to update user profiles" ON user_profiles;
+
+-- Policies: anyone can read, insert, and update
+CREATE POLICY "Allow all to read user profiles"
+  ON user_profiles FOR SELECT
+  USING (true);
+
+CREATE POLICY "Allow all to insert user profiles"
+  ON user_profiles FOR INSERT
+  WITH CHECK (true);
+
+CREATE POLICY "Allow all to update user profiles"
+  ON user_profiles FOR UPDATE
+  USING (true);
+
+-- ============================================================
 -- DONE!
 -- ============================================================
--- Your database is now ready for the DEADLOCK game
+-- Your database is now ready for the HIDE game
 -- All tables, policies, and realtime features are configured
 -- ============================================================

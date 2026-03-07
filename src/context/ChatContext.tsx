@@ -18,16 +18,19 @@ interface ChatContextType {
   senderId: string
   senderName: string
   isConnected: boolean
+  username: string
+  setUsername: (name: string) => void
+  usernameLoaded: boolean
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined)
 
 function getChatId(): string {
   if (typeof window === 'undefined') return 'server'
-  let id = localStorage.getItem('deadlock_chat_id')
+  let id = localStorage.getItem('hide_chat_id')
   if (!id) {
     id = 'anon_' + Math.random().toString(36).slice(2) + Date.now().toString(36)
-    localStorage.setItem('deadlock_chat_id', id)
+    localStorage.setItem('hide_chat_id', id)
   }
   return id
 }
@@ -36,16 +39,50 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { publicKey } = useWallet()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isConnected, setIsConnected] = useState(false)
+  const [username, setUsernameState] = useState('')
+  const [usernameLoaded, setUsernameLoaded] = useState(false)
   const chatIdRef = useRef<string>('')
 
   const senderId = publicKey ? publicKey.toBase58() : chatIdRef.current
   const senderName = publicKey
     ? publicKey.toBase58().slice(0, 4) + '...' + publicKey.toBase58().slice(-4)
-    : 'Anon'
+    : username || 'Anon'
 
-  // Init chat ID
+  const setUsername = useCallback((name: string) => {
+    setUsernameState(name)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('hide_username', name)
+    }
+  }, [])
+
+  // Init chat ID + load username from localStorage / Supabase
   useEffect(() => {
     chatIdRef.current = getChatId()
+
+    // Try local first
+    const storedUsername = localStorage.getItem('hide_username')
+    if (storedUsername) {
+      setUsernameState(storedUsername)
+      setUsernameLoaded(true)
+      return
+    }
+
+    // Try fetching from Supabase
+    async function loadProfile() {
+      try {
+        const res = await fetch(`/api/user/profile?clientId=${encodeURIComponent(chatIdRef.current)}`)
+        const data = await res.json()
+        if (data.profile?.username) {
+          setUsernameState(data.profile.username)
+          localStorage.setItem('hide_username', data.profile.username)
+        }
+      } catch (err) {
+        console.warn('[Chat] Error loading profile:', err)
+      } finally {
+        setUsernameLoaded(true)
+      }
+    }
+    loadProfile()
   }, [])
 
   // Load recent messages on mount
@@ -101,7 +138,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     const currentSenderId = publicKey ? publicKey.toBase58() : chatIdRef.current
     const currentSenderName = publicKey
       ? publicKey.toBase58().slice(0, 4) + '...' + publicKey.toBase58().slice(-4)
-      : 'Anon'
+      : (username || 'Anon')
 
     try {
       await fetch('/api/chat', {
@@ -116,10 +153,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.error('[Chat] Failed to send message:', err)
     }
-  }, [publicKey])
+  }, [publicKey, username])
 
   return (
-    <ChatContext.Provider value={{ messages, sendMessage, senderId, senderName, isConnected }}>
+    <ChatContext.Provider value={{ messages, sendMessage, senderId, senderName, isConnected, username, setUsername, usernameLoaded }}>
       {children}
     </ChatContext.Provider>
   )

@@ -8,19 +8,23 @@ import { FreeBetPopup } from '@/components/FreeBetPopup'
 import { GamblingBetPopup } from '@/components/GamblingBetPopup'
 import { BetTypeChooser } from '@/components/BetTypeChooser'
 import { GameProvider, useGame } from '@/context/GameContext'
-import { ChatProvider } from '@/context/ChatContext'
+import { ChatProvider, useChat } from '@/context/ChatContext'
 import { DevBuyToast } from '@/components/DevBuyToast'
 import { ChatSidebar } from '@/components/ChatSidebar'
 import { LoadingScreen } from '@/components/LoadingScreen'
+import { UsernamePopup } from '@/components/UsernamePopup'
 import { AnimatePresence } from 'framer-motion'
 
 function GameInner() {
   const { gamePhase, sessionLoaded } = useGame()
+  const { username, setUsername, usernameLoaded } = useChat()
   const [freeBetOpen, setFreeBetOpen] = useState(false)
   const [gamblingOpen, setGamblingOpen] = useState(false)
   const [chooserOpen, setChooserOpen] = useState(false)
   const [clickedRoom, setClickedRoom] = useState<number | null>(null)
   const [preSelectedRoom, setPreSelectedRoom] = useState<number | null>(null)
+
+  const showUsernamePopup = sessionLoaded && usernameLoaded && !username
 
   const handleRoomClick = (roomId: number) => {
     if (gamePhase !== 'betting') return
@@ -87,6 +91,12 @@ function GameInner() {
 
       {/* Chat sidebar - left side */}
       <ChatSidebar />
+
+      {/* Username picker popup - shown after loading if no username set */}
+      <UsernamePopup
+        isOpen={showUsernamePopup}
+        onComplete={(name) => setUsername(name)}
+      />
     </main>
   )
 }

@@ -13,10 +13,10 @@ interface FreeBetPopupProps {
 
 function getOrCreateSessionId(): string {
   if (typeof window === 'undefined') return ''
-  let id = localStorage.getItem('deadlock_session_id')
+  let id = localStorage.getItem('hide_session_id')
   if (!id) {
     id = 'anon_' + Math.random().toString(36).slice(2) + Date.now().toString(36)
-    localStorage.setItem('deadlock_session_id', id)
+    localStorage.setItem('hide_session_id', id)
   }
   return id
 }

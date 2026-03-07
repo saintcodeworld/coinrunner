@@ -34,10 +34,10 @@ export function BettingSidebar({ onOpenFreeBet, onOpenGambling }: BettingSidebar
   const [sessionId, setSessionId] = useState('')
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      let id = localStorage.getItem('deadlock_session_id')
+      let id = localStorage.getItem('hide_session_id')
       if (!id) {
         id = 'anon_' + Math.random().toString(36).slice(2) + Date.now().toString(36)
-        localStorage.setItem('deadlock_session_id', id)
+        localStorage.setItem('hide_session_id', id)
       }
       setSessionId(id)
     }
@@ -274,7 +274,7 @@ export function BettingSidebar({ onOpenFreeBet, onOpenGambling }: BettingSidebar
             const gamblingTotal = getTotalGamblingBetsForRoom(room.id)
             const freeCount = getFreeBetCountForRoom(room.id)
             const isKillTarget = isRoomKilled(room.id) && (gamePhase === 'killing' || gamePhase === 'result')
-            const isSurvivor = survivingRoom === room.id && (gamePhase === 'killing' || gamePhase === 'result')
+            const isSurvivor = survivingRoom === room.id && gamePhase === 'result'
             const pctOfPot = totalPot > 0 ? ((gamblingTotal / totalPot) * 100).toFixed(0) : '0'
 
             return (

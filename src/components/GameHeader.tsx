@@ -25,7 +25,7 @@ export function GameHeader() {
             <div className="relative">
               <Image 
                 src="/logo.png" 
-                alt="DEADLOCK Logo" 
+                alt="HIDE Logo" 
                 width={48} 
                 height={48}
                 className="w-12 h-12 filter drop-shadow-[0_0_8px_rgba(204,0,0,0.5)] group-hover:drop-shadow-[0_0_15px_rgba(255,26,26,0.8)] transition-all duration-500"
@@ -34,7 +34,7 @@ export function GameHeader() {
             </div>
             <div className="flex flex-col">
               <h1 className="text-2xl font-bold text-white font-display tracking-[0.2em] uppercase group-hover:text-blood-glow transition-colors duration-300">
-                DEADLOCK
+                HIDE
               </h1>
               <div className="flex items-center gap-2">
                 <Skull className="w-3 h-3 text-horror-accent" />

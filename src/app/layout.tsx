@@ -14,8 +14,8 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: '$DEADLOCK',
-  description: 'Pick a room. Place your bet. Survive the killer. Solana-powered slasher betting game.',
+  title: '$HIDE',
+  description: 'Survive the night by picking room. Solana-powered betting game.',
 }
 
 export default function RootLayout({
